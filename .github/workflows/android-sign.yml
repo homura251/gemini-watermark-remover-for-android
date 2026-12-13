@@ -93,7 +93,8 @@ jobs:
           "$tools" sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS \
             --v4-signing-enabled false --out signed/gemini-watermark-remover-for-android-release.apk input/release.apk
           "$tools" verify --verbose --print-certs signed/gemini-watermark-remover-for-android-release.apk | tee "$RUNNER_TEMP/certs.txt"
-          actual="$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: ([a-fA-F0-9]+)$/\1/p' "$RUNNER_TEMP/certs.txt" | tr '[:upper:]' '[:lower:]')"
+          # Build Tools 37 prints "V3.0 Signer:" instead of "Signer #1".
+          actual="$(awk '/Signer.* certificate SHA-256 digest:/ { print tolower($NF) }' "$RUNNER_TEMP/certs.txt" | sort -u)"
           test "$actual" = "$EXPECTED"
           if [[ -s input/release.aab ]]; then
             bundle=signed/gemini-watermark-remover-for-android-release.aab
